@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Где встречаемся? Алматы</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f2;--card:#fff;--ink:#14302f;--mute:#566c6b;--line:#cbd9d7;--acc:#b3263e;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1e1e;--card:#172b2a;--ink:#e6f0ee;--mute:#9db5b2;--line:#31494a;--acc:#ff7b8c;--on:#2b060c}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 Onest,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header,main,footer{max-width:960px;margin:auto;padding:16px}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;line-height:1.25}
+h1{font-size:1.7rem}h3{font-size:1.05rem}
+.ridge{height:22px;margin-top:10px;background:var(--ink);clip-path:polygon(0 100%,12% 40%,20% 70%,37% 0,49% 65%,61% 25%,75% 80%,86% 35%,100% 100%)}
+.ad{border:1px dashed var(--line);border-radius:6px;padding:14px;text-align:center;color:var(--mute);font-size:.8rem;margin:12px 0}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+fieldset{border:0;padding:0;margin-bottom:18px}
+legend,.lab{font-weight:600;margin-bottom:8px;display:block}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select{width:100%;padding:11px;font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:8px 13px;border:1px solid var(--line);border-radius:99px}
+.chips input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.chips input:focus-visible+span,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,.btn{font:600 .95rem Onest,system-ui,sans-serif;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);cursor:pointer;text-align:center;text-decoration:none}
+.btn,.main{background:var(--acc);color:var(--on)}
+.copy{background:none;color:var(--ink);border-color:var(--line)}
+.main{width:100%}
+#status{margin:18px 0 10px;min-height:1.5em;color:var(--mute)}
+#results{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{display:flex;flex-direction:column;gap:9px;animation:in .35s ease both}
+.card:first-child{border:2px solid var(--acc)}
+.role{color:var(--acc);font-weight:600}
+.meta{color:var(--mute);font-size:.9rem}
+ul{padding-left:18px}
+.actions{display:grid;gap:8px;margin-top:auto}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Где встречаемся?</h1>
+  <p class="meta">Три варианта для вашей компании в Алматы</p>
+  <div class="ridge" aria-hidden="true"></div>
+  <!-- Место для рекламы -->
+  <div class="ad">Реклама: баннер под шапкой</div>
+</header>
+<main>
+<div class="panel">
+  <fieldset><label class="lab" for="people">Людей: <output id="count">6</output></label>
+    <input type="range" id="people" min="1" max="30" value="6"></fieldset>
+  <fieldset><legend>Состав компании</legend><div class="chips" id="age"></div></fieldset>
+  <fieldset><legend>Цель встречи</legend><div class="chips" id="goal"></div></fieldset>
+  <fieldset><legend>Бюджет на человека</legend><div class="chips" id="budget"></div></fieldset>
+  <fieldset><label class="lab" for="district">Район сбора</label><select id="district"></select>
+    <p style="margin-top:10px"><label><input type="checkbox" id="useDist"> Учесть среднее расстояние между участниками</label></p>
+    <div id="fromBox" hidden><p class="meta" style="margin:8px 0">Отметьте, откуда ещё едут участники</p><div class="chips" id="from"></div></div>
+  </fieldset>
+  <button class="main" id="go">Подобрать место</button>
+</div>
+<p id="status" role="status" aria-live="polite">Задайте условия и нажмите «Подобрать место».</p>
+<div id="results"></div>
+<!-- Место для рекламы -->
+<div class="ad">Реклама: блок после результатов</div>
+</main>
+<footer class="meta">Демо-база: чеки, вместимость, филиалы и районы указаны ориентировочно и не проверены. Перед встречей уточните их в 2ГИС и позвоните в заведение.</footer>
+
+<script>
+/* ИИ-слой. Пустой apiKey = локальный алгоритм.
+   Формат API: OpenAI-совместимый chat/completions.
+   Ключ в HTML виден всем: для публичного сайта нужен прокси-сервер. */
+const AI = {
+  apiKey: '',
+  endpoint: 'https://api.openai.com/v1/chat/completions',
+  model: 'gpt-4o-mini',
+  prompt: 'Ты подбираешь место встречи в Алматы. Выбирай только из candidates. Верни JSON {"picks":[{"id":число,"why":["...","..."]}]}: по порядку лучший компромисс, лучшая атмосфера, запасной вариант. Разные id. why: 2-3 коротких факта только из переданных данных.'
+};
+
+// Примерные центры районов [широта, долгота]
+const D = {
+ 'Алмалинский':[43.255,76.915],'Алатауский':[43.275,76.82],'Ауэзовский':[43.225,76.845],
+ 'Бостандыкский':[43.215,76.91],'Жетысуский':[43.3,76.93],'Медеуский':[43.24,76.965],
+ 'Наурызбайский':[43.2,76.79],'Турксибский':[43.34,76.97]
+};
+const AGE = {teen:'16–20',young:'21–30',adult:'31–45',family:'Семья с детьми',mix:'Смешанный'};
+const GOAL = {talk:'Посидеть и поболтать',fast:'Быстро поесть',work:'Поработать с ноутбуком',party:'Отметить день рождения'};
+const BUDGET = {low:['Эконом, до 4000 ₸',0,4000],mid:['Средний, 4000–9000 ₸',4000,9000],high:['Выше среднего, от 9000 ₸',9000,30000]};
+
+// название, формат, район, чек ₸, мест для одной компании, цели, возраст
+const PLACES = [
+ ['Coffee Boom','Кофейня','Алмалинский',3500,12,'talk work','teen young mix'],
+ ['Traveler’s Coffee','Кофейня','Бостандыкский',4000,10,'talk work','young adult'],
+ ['Marrone Rosso','Кофейня','Медеуский',5000,10,'talk work','young adult'],
+ ['Bahandi','Бургерная','Ауэзовский',3000,16,'fast','teen young family'],
+ ['Salam Bro','Фастфуд','Алмалинский',2800,14,'fast','teen young mix'],
+ ['Hardee’s','Бургерная','Бостандыкский',3800,20,'fast talk','teen young family'],
+ ['KFC','Фастфуд','Турксибский',3200,18,'fast','teen family mix'],
+ ['I’m','Бургерная','Жетысуский',3000,12,'fast','teen young'],
+ ['Додо Пицца','Пиццерия','Наурызбайский',3500,16,'fast talk party','teen family mix'],
+ ['Del Papa','Итальянский ресторан','Медеуский',9500,30,'talk party','young adult family mix'],
+ ['Дареджани','Грузинский ресторан','Бостандыкский',9000,30,'talk party','adult family mix'],
+ ['Navat','Семейная чайхана','Алмалинский',7000,30,'talk party','adult family mix'],
+ ['Rumi','Семейное кафе','Ауэзовский',6000,30,'talk party','family adult mix'],
+ ['Tary','Кафе казахской кухни','Алатауский',4000,24,'talk fast party','family adult mix'],
+ ['Line Brew','Гриль-ресторан','Медеуский',14000,30,'talk party','adult'],
+ ['Kishlak','Банкетный зал','Жетысуский',8000,30,'party','adult family mix'],
+ ['Алаша','Ресторан с залами','Алмалинский',13000,30,'party talk','adult family mix'],
+ ['Lanzhou','Лапшичная','Алатауский',3000,12,'fast talk','teen young mix']
+].map(([name,format,district,check,cap,goals,ages],id)=>({id,name,format,district,check,cap,goals:goals.split(' '),ages:ages.split(' ')}));
+
+const $ = id => document.getElementById(id);
+const chips = (box,obj,type,def) => $(box).innerHTML = Object.entries(obj).map(([k,v]) =>
+  `<label><input type="${type}" name="${box}" value="${k}" ${k===def?'checked':''}><span>${Array.isArray(v)?v[0]:v}</span></label>`).join('');
+chips('age',AGE,'radio','young'); chips('goal',GOAL,'radio','talk'); chips('budget',BUDGET,'radio','mid');
+chips('from',Object.fromEntries(Object.keys(D).map(d=>[d,d])),'checkbox');
+$('district').innerHTML = Object.keys(D).map(d=>`<option>${d}</option>`).join('');
+
+const picked = n => document.querySelector(`[name=${n}]:checked`).value;
+const form = () => ({
+  people:+$('people').value, age:picked('age'), goal:picked('goal'), budget:picked('budget'),
+  district:$('district').value, useDist:$('useDist').checked,
+  from:[...document.querySelectorAll('[name=from]:checked')].map(i=>i.value)
+});
+const km = (a,b) => Math.hypot((D[a][0]-D[b][0])*111,(D[a][1]-D[b][1])*81);
+
+function score(p,f){
+  const points = f.useDist ? [f.district,...f.from.filter(d=>d!==f.district)] : [f.district];
+  const dist = points.reduce((s,d)=>s+km(d,p.district),0)/points.length;
+  const [,min,max] = BUDGET[f.budget];
+  const over = Math.max(0,p.check-max), under = Math.max(0,min-p.check);
+  const goal = p.goals.includes(f.goal), age = f.age==='mix' || p.ages.includes(f.age);
+  const money = 30 - over/200 - under/600;
+  const near = f.useDist ? 30-dist*2.5 : (p.district===f.district ? 20 : 10-dist/2);
+  return {...p,dist,goalOk:goal,ageOk:age,over,
+    total: money + near + (goal?35:0) + (age?20:0),
+    mood: (goal?60:0) + (p.ages.includes(f.age)?35:0) + money/5};
+}
+
+function reasons(p,f){
+  const r = [
+    p.goalOk ? `Подходит для цели «${GOAL[f.goal]}»` : `Компромисс: формат не совсем для цели «${GOAL[f.goal]}»`,
+    p.over ? `Дороже выбранного бюджета примерно на ${p.over} ₸` : `Чек около ${p.check} ₸ не превышает ваш бюджет`,
+    f.useDist ? `В среднем около ${p.dist.toFixed(1)} км по прямой от отмеченных районов`
+      : p.district===f.district ? 'Находится в выбранном районе' : `Около ${p.dist.toFixed(1)} км по прямой от района сбора`
+  ];
+  if(!p.ageOk) r[0] += '; атмосфера может не подойти по возрасту';
+  return r;
+}
+
+function local(list,f){
+  const rest = [...list].sort((a,b)=>b.total-a.total), out = [];
+  const take = (role,p) => { if(p){ rest.splice(rest.indexOf(p),1); out.push({...p,role,why:reasons(p,f)}); } };
+  take('Лучший компромисс',rest[0]);
+  take('Идеально по атмосфере',[...rest].sort((a,b)=>b.mood-a.mood||b.total-a.total)[0]);
+  take('Запасной вариант',rest.find(p=>p.format!==out[0]?.format)||rest[0]);
+  return out;
+}
+
+async function askAI(list,f){
+  const res = await fetch(AI.endpoint,{
+    method:'POST', signal:AbortSignal.timeout(15000),
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+AI.apiKey},
+    body:JSON.stringify({model:AI.model,response_format:{type:'json_object'},messages:[
+      {role:'system',content:AI.prompt},
+      {role:'user',content:JSON.stringify({request:f,candidates:list})}]})
+  });
+  if(!res.ok) throw new Error(res.status);
+  const {picks} = JSON.parse((await res.json()).choices[0].message.content);
+  const roles = ['Лучший компромисс','Идеально по атмосфере','Запасной вариант'];
+  const out = picks.slice(0,3).map((x,i)=>({...list.find(p=>p.id===x.id),role:roles[i],why:x.why.slice(0,3)}));
+  if(out.length!==Math.min(3,list.length) || out.some(p=>!p.name) || new Set(out.map(p=>p.id)).size!==out.length) throw new Error('bad answer');
+  return out;
+}
+
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const link = p => 'https://2gis.kz/almaty/search/' + encodeURIComponent(`${p.name} ${p.district} район`);
+let shown = [], run = 0, timer;
+
+async function search(){
+  const id = ++run, f = form();
+  $('status').textContent = 'ИИ анализирует варианты...';
+  $('results').innerHTML = '';
+  await new Promise(r=>setTimeout(r,700));
+  const list = PLACES.filter(p=>p.cap>=f.people).map(p=>score(p,f));
+  let out, note = 'Подобрано локальным алгоритмом.';
+  if(AI.apiKey){
+    try{ out = await askAI(list,f); note = 'Подобрано нейросетью.'; }
+    catch(e){ note = 'Нейросеть не ответила, подобрано локальным алгоритмом.'; }
+  }
+  if(id!==run) return;
+  shown = out || local(list,f);
+  $('status').textContent = note;
+  $('results').innerHTML = shown.map((p,i)=>`<article class="card">
+    <p class="role">${p.role}</p><h3>${esc(p.name)}</h3>
+    <p class="meta">${p.format}, ${p.district} район</p>
+    <p>Средний чек: ~${p.check} ₸<br>Компания до ${p.cap} человек</p>
+    <b>Почему подходит (анализ ИИ)</b><ul>${p.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+    <div class="actions"><a class="btn" href="${link(p)}" target="_blank" rel="noopener">Открыть в 2ГИС</a>
+    <button class="copy" data-i="${i}">Скопировать для чата</button></div></article>`).join('');
+}
+
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+}
+$('results').onclick = async e => {
+  const b = e.target.closest('.copy'); if(!b) return;
+  const p = shown[b.dataset.i];
+  const text = `Предлагаю встретиться в ${p.name} (${p.district} район), чек около ${p.check} ₸ на человека.\n${link(p)}`;
+  b.textContent = await copy(text) ? 'Скопировано' : 'Не удалось скопировать';
+  setTimeout(()=>b.textContent='Скопировать для чата',2000);
+};
+$('go').onclick = search;
+document.querySelector('.panel').oninput = () => {
+  $('count').textContent = $('people').value;
+  $('fromBox').hidden = !$('useDist').checked;
+  if(run){ clearTimeout(timer); timer = setTimeout(search,400); }
+};
+</script>
+</body>
+</html>
