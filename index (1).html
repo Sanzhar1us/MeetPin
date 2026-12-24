@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Где встречаемся? Алматы</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f2;--card:#fff;--ink:#14302f;--mute:#566c6b;--line:#cbd9d7;--acc:#b3263e;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1e1e;--card:#172b2a;--ink:#e6f0ee;--mute:#9db5b2;--line:#31494a;--acc:#ff7b8c;--on:#2b060c}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 Onest,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header,main,footer{max-width:960px;margin:auto;padding:16px}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;line-height:1.25}
+h1{font-size:1.7rem}h3{font-size:1.05rem}
+.ridge{height:22px;margin-top:10px;background:var(--ink);clip-path:polygon(0 100%,12% 40%,20% 70%,37% 0,49% 65%,61% 25%,75% 80%,86% 35%,100% 100%)}
+.ad{border:1px dashed var(--line);border-radius:6px;padding:14px;text-align:center;color:var(--mute);font-size:.8rem;margin:12px 0}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+fieldset{border:0;padding:0;margin-bottom:18px}
+legend,.lab{font-weight:600;margin-bottom:8px;display:block}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select{width:100%;padding:11px;font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;padding:8px 13px;border:1px solid var(--line);border-radius:99px}
+.chips input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.chips input:focus-visible+span,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,.btn{font:600 .95rem Onest,system-ui,sans-serif;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);cursor:pointer;text-align:center;text-decoration:none}
+.btn,.main{background:var(--acc);color:var(--on)}
+.copy{background:none;color:var(--ink);border-color:var(--line)}
+.main{width:100%}
+#status{margin:18px 0 10px;min-height:1.5em;color:var(--mute)}
+#results{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{display:flex;flex-direction:column;gap:9px;animation:in .35s ease both}
+.card:first-child{border:2px solid var(--acc)}
+.role{color:var(--acc);font-weight:600}
+.meta{color:var(--mute);font-size:.9rem}
+ul{padding-left:18px}
+.actions{display:grid;gap:8px;margin-top:auto}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}}
+fieldset[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Где встречаемся?</h1>
+  <p class="meta">Где поесть и развлечься в Алматы</p>
+  <div class="ridge" aria-hidden="true"></div>
+  <!-- Место для рекламы -->
+  <div class="ad">Реклама: баннер под шапкой</div>
+</header>
+<main>
+<div class="panel">
+  <fieldset><legend>Что делаем?</legend><div class="chips" id="what"></div></fieldset>
+  <fieldset><label class="lab" for="people">Людей: <output id="count">6</output></label>
+    <input type="range" id="people" min="1" max="30" value="6"></fieldset>
+  <fieldset><legend>Состав компании</legend><div class="chips" id="age"></div></fieldset>
+  <fieldset class="food"><legend>Цель встречи</legend><div class="chips" id="goal"></div></fieldset>
+  <fieldset class="food"><legend>Бюджет на человека</legend><div class="chips" id="budget"></div></fieldset>
+  <fieldset><label class="lab" for="district">Район сбора</label><select id="district"></select>
+    <p style="margin-top:10px"><label><input type="checkbox" id="useDist"> Учесть среднее расстояние между участниками</label></p>
+    <div id="fromBox" hidden><p class="meta" style="margin:8px 0">Отметьте, откуда ещё едут участники</p><div class="chips" id="from"></div></div>
+  </fieldset>
+  <details style="margin-bottom:18px"><summary class="lab">Дополнительно</summary>
+    <div class="chips" id="extra"></div>
+    </details>
+  <button class="main" id="go">Показать список</button>
+</div>
+<p id="status" role="status" aria-live="polite">Задайте условия и нажмите «Показать список».</p>
+<div id="results"></div>
+<section style="margin-top:28px">
+  <h2 style="font-size:1.2rem;margin-bottom:8px">Все заведения</h2>
+  <p class="meta">Из OpenStreetMap, без рейтингов. Район выбирается вверху (определяется приблизительно).</p>
+  <p id="best" style="margin:10px 0"></p>
+  <button class="main" id="all" style="margin:10px 0">Загрузить все заведения</button>
+  <input id="q" placeholder="Поиск по названию" aria-label="Поиск по названию" style="width:100%;padding:11px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)">
+  <p id="allStatus" role="status" style="margin:10px 0"></p>
+  <ul id="allList" style="list-style:none;padding:0"></ul>
+  <button class="copy" id="more" hidden>Показать ещё</button>
+</section>
+<!-- Место для рекламы -->
+<div class="ad">Реклама: блок после результатов</div>
+</main>
+<footer class="meta">Оценки и адреса взяты из подборки Wanderlog, 2ГИС, Яндекс Карт и JSprav, они могли измениться. Районы, уровень цен, цели и подходящий размер компании указаны ориентировочно. Перед визитом проверьте всё в 2ГИС.</footer>
+
+<script>
+const D = {
+ 'Алмалинский':[43.255,76.915],'Алатауский':[43.275,76.82],'Ауэзовский':[43.225,76.845],'Бостандыкский':[43.215,76.91],
+ 'Жетысуский':[43.3,76.93],'Медеуский':[43.24,76.965],'Наурызбайский':[43.2,76.79],'Турксибский':[43.34,76.97]};
+const AGE = {teen:'16–20',young:'21–30',adult:'31–45',family:'Семья с детьми',mix:'Смешанный'};
+const GOAL = {talk:'Посидеть и поболтать',fast:'Быстро поесть',work:'Поработать с ноутбуком',party:'Отметить день рождения'};
+const BUDGET = {low:'Эконом',mid:'Средний',high:'Выше среднего'};
+const LEVEL = {low:1,mid:2,high:3};
+const EXTRA = {pets:'можно с животными',access:'доступно для людей с инвалидностью',park:'парковка',kids:'детская комната',terrace:'терраса',halal:'халяль',room:'отдельный зал',wifi:'Wi-Fi'};
+
+// название, формат, район, адрес, рейтинг Google, цены 1-3, цели, большая компания, бар
+const PLACES = [
+ ['Qaimaq','Ресторан','Бостандыкский','пр. Абая, 46а',4.6,2,'talk party',1],
+ ['Villa Dei Fiori','Итальянский ресторан','Бостандыкский','пр. аль-Фараби, 140а',4.6,3,'talk party',0],
+ ['Del Mar','Рыбный ресторан','Бостандыкский','пр. аль-Фараби, 140',4.6,3,'talk party',0],
+ ['VISTA','Ресторан на 30 этаже','Бостандыкский','пр. аль-Фараби, 77/7',4.5,3,'talk party',0],
+ ['Seven Bar and Restaurant','Ресторан-бар','Бостандыкский','пр. аль-Фараби, 77/7',4.4,3,'talk party',0,1],
+ ['Baursak City','Казахская кухня','Алмалинский','ул. Муратбаева, 138',4.6,2,'talk fast party',1],
+ ['Honest Coffeehouse','Кофейня','Алмалинский','ул. Богенбай батыра, 94',4.6,2,'talk work fast',0],
+ ['Nuala','Ресторан','Алмалинский','ул. Богенбай батыра, 134',4.6,3,'talk party',0],
+ ['Ocean Basket','Морепродукты','Алмалинский','ул. Панфилова, 100',4.6,2,'talk party',0],
+ ['Silver Spoon','Индийский ресторан','Алмалинский','ул. Кожамкулова, 269',4.6,2,'talk fast',0],
+ ['Korean House','Корейский ресторан','Алмалинский','пр. Абылай хана, 92',4.6,3,'talk party',0],
+ ['Sandyq','Казахская кухня','Алмалинский','пр. Абылай хана, 55',4.5,3,'talk party',1],
+ ['Daredzhani','Грузинский ресторан','Медеуский','ул. Кунаева, 85',4.6,2,'talk party',1],
+ ['Wine Cafe & Shop','Кафе','Медеуский','пр. Назарбаева, 128',4.6,2,'talk work',0],
+ ['Alasha','Узбекский ресторан','Медеуский','ул. Оспанова, 20',4.5,2,'talk party',1],
+ ['Tarkhun','Национальная кухня','Медеуский','ул. Кармысова, 84а',4.5,2,'talk party',1],
+ ['Navat','Чайхана','Медеуский','пр. Достык, 48',4.5,2,'talk fast party',1],
+ ['Entrecote','Стейки и европейская кухня','Медеуский','ул. Хаджи Мукана, 37',4.5,3,'talk party',0],
+ ['Bellagio','Ресторан','Медеуский','ул. Горная, 197',4.5,3,'talk party',0],
+ ['Ozyurt','Турецкая кухня','Медеуский','ул. Толебаева, 13',4.5,1,'talk fast',1],
+ ['Yard House','Паб','Медеуский','пр. Достык, 2',4.5,3,'talk party',0,1]
+,
+ // оценки 2ГИС и Яндекса; 0 = оценки нет
+ ['Sybaga Ethno Restaurant','Семейный ресторан, халяль','Наурызбайский','мкр Шугыла, 340/52',4.9,2,'talk party fast',1,0,'2ГИС'],
+ ['Fish Fried','Семейное кафе, халяль','Наурызбайский','мкр Шугыла, 340/35 к10',4.8,2,'talk fast party',1,0,'2ГИС'],
+ ['Mubin Cafe & Hogo','Кафе','Наурызбайский','ул. Жунисова, 137/31',4.8,2,'talk fast',0,0,'2ГИС'],
+ ['Shugyla','Кафе','Наурызбайский','мкр Шугыла, 341/2к8',4.8,2,'talk work fast',0,0,'Яндекс Картах'],
+ ['Coffeebook','Кофейня','Наурызбайский','мкр Шугыла, 340/4 к10',4.6,2,'talk work',0,0,'2ГИС'],
+ ['Ми зы гы','Лапшичная','Наурызбайский','ул. Жунисова, 2/23 к6',4.4,1,'talk fast',0,0,'2ГИС'],
+ ['Жайлау','Этнокафе','Наурызбайский','ул. Байкена Ашимова, 243',0,2,'talk party',1],
+ ['Borjomi','Кафе','Наурызбайский','ул. Бегалиева, 41/1',0,2,'talk party',0],
+ ['Дастархан','Кафе','Наурызбайский','мкр Шугыла, 342 к5',0,1,'talk fast',0],
+ ['Naryn','Семейное кафе, халяль','Ауэзовский','ул. Толе би, 273/4',4.9,2,'talk fast party',1,0,'2ГИС'],
+ ['Лагманхана №1 Sabro','Кафе, халяль','Жетысуский','пр. Рыскулова, 149',4.7,2,'talk fast',1,0,'2ГИС'],
+ ['Alani','Ресторан, халяль','Медеуский','ул. Луганского, 19',4.7,2,'talk fast party',1,0,'2ГИС'],
+ ['Abay','Ресторан казахской кухни','Медеуский','Кок-Тобе, ул. Омаровой, 41/2',4.9,3,'talk party',1,0,'2ГИС']
+].map(([name,format,district,addr,rating,level,goals,big,bar,src])=>({name,format,district,addr,rating,level,goals:goals.split(' '),big,bar,src:src||'Google'}));
+
+// развлечения: название, формат, район ('' = не определён), адрес, оценка 2ГИС, категории, бар
+const PLAY = [
+ ['MYROOM','Антикафе: PS5, теннис, настолки','','ул. Биокомбинатская, 9',4.9,'play sing'],
+ ['MYROOM','Антикафе: PS5, караоке','','ул. Тлендиева, 339',4.9,'play sing'],
+ ['CONNECT','Антикафе','Бостандыкский','ул. Жандосова, 36',4.8,'play'],
+ ['anticafe.kz','Антикафе','Бостандыкский','ул. Байзакова, 223',4.9,'play'],
+ ['Usetime','Антикафе','Ауэзовский','5 мкр, 21Б',4.9,'play'],
+ ['Time Kafe по Правде','Антикафе','Ауэзовский','8 мкр, 8',4.9,'play'],
+ ['MonoPlay','Антикафе, караоке','','ул. Янтарная, 58в',4.9,'play sing'],
+ ['Letsplay','Антикафе','','ул. Жазылбека, 20/1а',5,'play'],
+ ['Pingwin Premium','Боулинг','','ТРК Forum, пр. Сейфуллина, 617',4.8,'play'],
+ ['Madison','Боулинг и караоке-клуб','','ТРК Forum, пр. Сейфуллина, 617',4.7,'play sing',1],
+ ['Bastau','Развлекательный центр, караоке','Алмалинский','ул. Шагабутдинова, 109а',4.9,'play sing'],
+ ['Pandora','Квесты','','ул. Акан Серы, 117',4.7,'play'],
+ ['Ухо и Медведь','Караоке-бар','Алмалинский','ул. Курмангазы, 107',4.9,'sing',1],
+ ['Janym Soul','Караоке-бар','Бостандыкский','ул. Жандосова, 58/1',4.7,'sing',1],
+ ['Do Re Mi','Караоке','Алмалинский','ул. Муканова, 130',4.7,'sing'],
+ ['Рыба Моей Мечты','Караоке-залы','Медеуский','пр. Достык, 91/2',4.8,'sing'],
+ ['Quartet','Караоке-клуб','Ауэзовский','12 мкр, 3/1',4.7,'sing',1],
+ ['Batu','Караоке-клуб','Алмалинский','ул. Нурмакова, 25',4.7,'sing',1],
+ ['Avatar Kinoroom','Кинорум','Алмалинский','ул. Ауэзова, 65',5,'movie'],
+ ['Kinoroom Secret','Кинорум','','ул. Лебедева, 62',4.9,'movie'],
+ ['Moviemax','Кинорум, игры, караоке','Бостандыкский','ул. Сатпаева, 7а',4.9,'movie play sing'],
+ ['Euphoria Mountains','Лаундж-кинорум','','ул. Кенесары хана, 102',4.9,'movie'],
+ ['Gotham','Кинотеатр','','ул. Шарипканова, 21а',4.9,'movie']
+].map(([name,format,district,addr,rating,cats,bar])=>({name,format,district,addr,rating,cats:cats.split(' '),bar,big:1,src:'2ГИС'}));
+
+const $ = id => document.getElementById(id);
+const chips = (box,obj,type,def) => $(box).innerHTML = Object.entries(obj).map(([k,v]) =>
+  `<label><input type="${type}" name="${box}" value="${k}" ${k===def?'checked':''}><span>${v}</span></label>`).join('');
+const names = Object.fromEntries(Object.keys(D).map(d=>[d,d]));
+chips('what',{eat:'Поесть',play:'Поиграть',sing:'Попеть',movie:'Кино'},'radio','eat');
+chips('age',AGE,'radio','young'); chips('goal',GOAL,'radio','talk'); chips('budget',BUDGET,'radio','mid');
+chips('from',names,'checkbox'); chips('extra',EXTRA,'checkbox');
+const CITY = 'Весь город';
+$('district').innerHTML = [CITY,...Object.keys(D)].map(d=>`<option>${d}</option>`).join('');
+
+const picked = n => document.querySelector(`[name=${n}]:checked`).value;
+const many = n => [...document.querySelectorAll(`[name=${n}]:checked`)].map(i=>i.value);
+const km = (a,b) => Math.hypot((D[a][0]-D[b][0])*111,(D[a][1]-D[b][1])*81);
+const gis = q => 'https://2gis.kz/almaty/search/' + encodeURIComponent(q);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let shown = [], run = false;
+
+function search(){
+  run = true;
+  const people = +$('people').value, age = picked('age'), goal = picked('goal'),
+    level = LEVEL[picked('budget')], district = $('district').value,
+    useDist = $('useDist').checked, extra = many('extra').map(k=>EXTRA[k]);
+  const points = [district,...many('from').filter(d=>d!==district)].filter(d=>D[d]);
+  const dist = p => !D[p.district] ? 99 : points.length ? points.reduce((t,d)=>t+km(d,p.district),0)/points.length : 0;
+  const what = picked('what'), food = what==='eat';
+  const issues = p => [
+    food && !p.goals.includes(goal) && 'формат не совсем под цель',
+    food && p.level>level && 'дороже выбранного бюджета',
+    people>12 && !p.big && 'может не хватить мест'].filter(Boolean);
+  const here = p => district===CITY || useDist || p.district===district ? 0 : 1;
+  shown = (food ? PLACES : PLAY.filter(p=>p.cats.includes(what))).filter(p => !(p.bar && (age==='teen'||age==='family')))
+    .map(p=>({...p,notes:issues(p)}))
+    .sort((a,b)=> here(a)-here(b) || a.notes.length-b.notes.length || (useDist||here(a) ? dist(a)-dist(b) : 0) || b.rating-a.rating);
+  const exact = shown.filter(p=>!here(p) && !p.notes.length).length;
+  $('status').textContent = `Точно под условия: ${exact}. Ниже также остальные варианты, ближайшие выше.`;
+  const ask = [...extra, people>12 ? `места на ${people} человек` : ''].filter(Boolean).join(', ');
+  $('results').innerHTML = shown.map((p,i)=>{
+    p.url = gis(`${p.name} ${p.addr}`);
+    return `<article class="card"><h3>${i+1}. ${esc(p.name)}</h3>
+    <p class="role">${p.rating ? `${p.rating} из 5 в ${p.src}` : 'Оценки нет, проверьте в 2ГИС'}</p>
+    <p class="meta">${p.format}<br>${p.addr}${p.district?', '+p.district+' район':''}</p>${p.level?`<p>Уровень цен: ${'₸'.repeat(p.level)}</p>`:''}
+    ${p.notes.length?`<p class="meta">Учтите: ${p.notes.join(', ')}</p>`:''}
+    ${ask?`<p class="meta">Уточните перед визитом: ${ask}</p>`:''}
+    <div class="actions"><a class="btn" href="${p.url}" target="_blank" rel="noopener">Открыть в 2ГИС</a>
+    <button class="copy" data-i="${i}">Скопировать для чата</button></div></article>`;}).join('');
+}
+
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+}
+$('results').onclick = async e => {
+  const b = e.target.closest('.copy'); if(!b) return;
+  const p = shown[b.dataset.i];
+  const text = `Предлагаю ${p.name}, ${p.addr}.\n${p.url}`;
+  b.textContent = await copy(text) ? 'Скопировано' : 'Не удалось скопировать';
+};
+$('go').onclick = search;
+document.querySelector('.panel').oninput = () => {
+  $('count').textContent = $('people').value;
+  $('fromBox').hidden = !$('useDist').checked;
+  if(run) search();
+};
+
+// Все заведения из OpenStreetMap
+const yandex = q => 'https://yandex.kz/maps/?text=' + encodeURIComponent(q);
+function bestLinks(){
+  const d = $('district').value;
+  const q = `${{eat:'лучшие кафе и рестораны',play:'антикафе боулинг квесты',sing:'караоке',movie:'кинотеатры кинорумы'}[picked('what')]}${d===CITY?'':' '+d+' район'}`;
+  $('best').innerHTML = `Лучшие в выбранной зоне по мнению карт: <a href="${gis(q)}" target="_blank" rel="noopener" style="color:var(--acc)">2ГИС</a>, <a href="${yandex(q+' Алматы')}" target="_blank" rel="noopener" style="color:var(--acc)">Яндекс Карты</a>`;
+}
+bestLinks();
+$('district').addEventListener('change',bestLinks);
+$('go').addEventListener('click',()=>{ if(!every && !$('all').disabled) $('all').click(); });
+const TYPES = {cafe:'Кафе',restaurant:'Ресторан',fast_food:'Фастфуд',bar:'Бар',pub:'Паб',food_court:'Фудкорт',cinema:'Кинотеатр',karaoke_box:'Караоке',internet_cafe:'Компьютерный клуб',bowling_alley:'Боулинг',amusement_arcade:'Игровые автоматы',escape_game:'Квест',trampoline_park:'Батутный парк',ice_rink:'Каток'};
+let every = null, limit = 50;
+const near = (lat,lon) => Object.keys(D).reduce((best,d)=>
+  Math.hypot((D[d][0]-lat)*111,(D[d][1]-lon)*81) < Math.hypot((D[best][0]-lat)*111,(D[best][1]-lon)*81) ? d : best);
+
+function renderAll(){
+  if(!every) return;
+  const q = $('q').value.trim().toLowerCase(), d = $('district').value, city = d===CITY;
+  const list = every.filter(p=>p.kind===picked('what') && (city||p.district===d) && p.name.toLowerCase().includes(q));
+  $('allStatus').textContent = `Найдено: ${list.length}` + (city?' по всему городу':`, ${d} район`);
+  $('allList').innerHTML = list.slice(0,limit).map(p=>`<li class="panel" style="margin-bottom:8px">
+    <b>${esc(p.name)}</b><br><span class="meta">${p.info}</span><br>
+    <a href="${gis(p.name+' '+p.street)}" target="_blank" rel="noopener" style="color:var(--acc)">Рейтинг в 2ГИС</a> &nbsp; <a href="${yandex(p.name+' '+p.street+' Алматы')}" target="_blank" rel="noopener" style="color:var(--acc)">Рейтинг в Яндексе</a></li>`).join('');
+  $('more').hidden = list.length<=limit;
+}
+
+$('all').onclick = async () => {
+  const b = $('all'); b.disabled = true; $('allStatus').textContent = 'Загружаю, это может занять до минуты...';
+  const query = '[out:json][timeout:60][bbox:43.17,76.75,43.40,77.05];(nwr[amenity~"^(cafe|restaurant|fast_food|bar|pub|food_court|cinema|karaoke_box|internet_cafe)$"][name];nwr[leisure~"^(bowling_alley|amusement_arcade|escape_game|trampoline_park|ice_rink)$"][name];);out center;';
+  try{
+    const res = await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query})});
+    if(!res.ok) throw new Error(res.status);
+    every = (await res.json()).elements.map(e=>{
+      const t = e.tags, c = e.center || e;
+      const street = [t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' ');
+      const type = TYPES[t.amenity] ? t.amenity : t.leisure;
+      const kind = type==='cinema' ? 'movie' : type==='karaoke_box' ? 'sing' : (t.leisure===type || type==='internet_cafe') ? 'play' : 'eat';
+      const info = [TYPES[type], street,
+        t.wheelchair==='yes' && 'доступно для колясок',
+        t.outdoor_seating==='yes' && 'есть терраса'].filter(Boolean).map(esc).join(', ');
+      return {name:t.name, street, info, kind, district:near(c.lat,c.lon)};
+    }).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+    b.hidden = true; renderAll();
+  }catch(e){
+    b.disabled = false; $('allStatus').textContent = 'Не удалось загрузить. Подождите минуту и нажмите ещё раз.';
+  }
+};
+$('q').oninput = () => { limit = 50; renderAll(); };
+$('more').onclick = () => { limit += 50; renderAll(); };
+document.querySelector('.panel').addEventListener('input',()=>{
+  document.querySelectorAll('.food').forEach(el=>el.hidden = picked('what')!=='eat'); bestLinks(); limit = 50; renderAll(); });
+</script>
+</body>
+</html>
